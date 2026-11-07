@@ -4,9 +4,9 @@
 Backwards-compatible wrapper around the packaged hydrator. Prefer the console
 command directly::
 
-    roman-disperser-hydrate --only psf            # grism, all 36 SCAs (~4.3 GB)
+    roman-disperser-hydrate --only psf            # grism, all 18 SCAs
     roman-disperser-hydrate --only psf --sca 1 2  # just a couple of SCAs
-    roman-disperser-hydrate --only psf_prism      # prism (psf-prism-v1, ~2 GB)
+    roman-disperser-hydrate --only psf_prism      # prism (psf-prism-v2)
 
 This script forwards any extra arguments (e.g. ``--force``, ``--sca``) to it;
 ``--element prism`` selects the prism caches::
@@ -14,8 +14,8 @@ This script forwards any extra arguments (e.g. ``--force``, ``--sca``) to it;
     python scripts/download_psf_caches.py --force
     python scripts/download_psf_caches.py --element prism
 
-The current releases hold STPSF 2.1.0 caches under old names, which runs use only
-with ROMAN_DISPERSER_ALLOW_PSF_FALLBACK=1 for now (see INSTALL.md).
+The releases psf-v2 and psf-prism-v2 hold the STPSF 2.3.1 caches that runs use.
+The older psf-v1 / psf-prism-v1 (STPSF 2.1.0, unversioned names) are not used.
 """
 
 import sys

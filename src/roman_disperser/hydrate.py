@@ -1,10 +1,11 @@
 """Hydrate vendored reference data for ``roman_disperser``.
 
 All reference data lives in the public ``roman-grs-pit/roman_disperser_data``
-GitHub releases, versioned independently of the code. This module downloads the
-blessed versions into the data directory (see :mod:`roman_disperser.paths`).
-It is exposed as the ``roman-disperser-hydrate`` console command, so a plain
-``pip install`` user can fetch data without a repo checkout or pixi.
+GitHub releases (override with ``ROMAN_DISPERSER_DATA_REPO=owner/name``),
+versioned independently of the code. This module downloads the blessed versions
+into the data directory (see :mod:`roman_disperser.paths`). It is exposed as
+the ``roman-disperser-hydrate`` console command, so a plain ``pip install`` user
+can fetch data without a repo checkout or pixi.
 
 Version selection follows the manifest/lock model (see
 ``docs/data_vendoring_plan.md``):
@@ -29,6 +30,7 @@ with any existing lock), so producing a reproducible pin is automatic.
 
 import argparse
 import json
+import os
 import sys
 import tarfile
 import tempfile
@@ -38,7 +40,12 @@ from pathlib import Path
 
 from roman_disperser.paths import data_dir
 
-DATA_REPO = "roman-grs-pit/roman_disperser_data"
+# ROMAN_DISPERSER_DATA_REPO points hydrate at another copy of the data repo
+# (owner/name), e.g. a personal fork that carries unpublished releases. The
+# fork must hold every release its own manifest names: GitHub forks do not
+# copy releases.
+DEFAULT_DATA_REPO = "roman-grs-pit/roman_disperser_data"
+DATA_REPO = os.environ.get("ROMAN_DISPERSER_DATA_REPO") or DEFAULT_DATA_REPO
 _RELEASE_API = f"https://api.github.com/repos/{DATA_REPO}/releases/tags/"
 _RAW = f"https://raw.githubusercontent.com/{DATA_REPO}/{{ref}}/manifest.json"
 LOCK_NAME = "data-versions.lock"
@@ -67,9 +74,9 @@ ASSETS = {
     "psf": Asset("psf", "psf_cache", sca_filter=True),
     "catalog": Asset("catalog", "catalogs", extract=True, done_marker="metadata.parquet"),
     # Prism assets (published since v0.14.0: optical-model-prism-v0.8,
-    # sensitivities-prism-v1, psf-prism-v1). Prism PSF caches share
-    # psf_cache/ with the grism ones — filenames carry the STPSF filter
-    # (PRISM vs GRISM0/1), so no collision.
+    # sensitivities-prism-v1, psf-prism-v1; the STPSF 2.3.1 caches are
+    # psf-prism-v2). Prism PSF caches share psf_cache/ with the grism ones —
+    # filenames carry the STPSF filter (PRISM vs GRISM0/1), so no collision.
     "optical_model_prism": Asset("optical_model_prism", ""),
     "sensitivities_prism": Asset("sensitivities_prism", "sensitivities_prism",
                                  extract=True,
@@ -81,26 +88,24 @@ ASSETS = {
     # done marker is version-specific so publishing a new version triggers a
     # fresh download on the next hydrate.
     "golden_frames": Asset("golden_frames", "golden_frames", extract=True,
-                           done_marker="golden-frames-v3/cpu/provenance.json"),
+                           done_marker="{tag}/cpu/provenance.json"),
 }
 
 # Bootstrap fallback used only when the remote manifest is unavailable. The
 # remote manifest in roman_disperser_data is the source of truth.
-# TODO(psf-v2): point "psf" / "psf_prism" at "psf-v2" / "psf-prism-v2" and
-# "golden_frames" at the matching golden frames once those releases are
-# published (the STPSF 2.3.1 caches). Until then hydrate delivers the 2.1.0
-# caches, which runs use only with ROMAN_DISPERSER_ALLOW_PSF_FALLBACK=1, and the
-# golden test skips when its GOLDEN_VERSION is not present.
+# psf-v2 / psf-prism-v2 hold the STPSF 2.3.1 caches, and golden-frames-v4 the
+# references rendered with them. The older psf-v1 / psf-prism-v1 releases
+# (STPSF 2.1.0, unversioned names) stay published but runs do not use them.
 DEFAULT_MANIFEST = {
     "optical_model": "optical-model-v0.8",
     "sensitivities": "sensitivities-v1",
     "synphot": "synphot-v1",
-    "psf": "psf-v1",
+    "psf": "psf-v2",
     "catalog": "catalog-v2",
     "optical_model_prism": "optical-model-prism-v0.8",
     "sensitivities_prism": "sensitivities-prism-v1",
-    "psf_prism": "psf-prism-v1",
-    "golden_frames": "golden-frames-v3",
+    "psf_prism": "psf-prism-v2",
+    "golden_frames": "golden-frames-v4",
 }
 
 
@@ -172,7 +177,8 @@ def hydrate_asset(asset, tag, base, sca=None, force=False, dry_run=False,
     which are read by name).
 
     Non-extract assets get the same treatment: their filenames need not
-    carry the release version either (the PSF caches don't), so a file that
+    carry the release tag either (PSF caches name the STPSF version, not the
+    release), so a file that
     is "already present" may be from another delivery. Present files whose
     lock entry disagrees with ``tag`` are re-downloaded, keeping the
     written lock truthful about what is on disk. Because that check runs on
@@ -188,9 +194,11 @@ def hydrate_asset(asset, tag, base, sca=None, force=False, dry_run=False,
     if asset.extract:
         # Up-to-date check BEFORE any network call, so a pinned re-hydrate of
         # an installed asset touches nothing remote.
-        present = asset.done_marker and (out / asset.done_marker).exists()
+        # A "{tag}" in the marker is the release tag (version-named dirs).
+        marker = asset.done_marker.format(tag=tag)
+        present = marker and (out / marker).exists()
         if present and locked_tag == tag and not force:
-            print(f"    up to date ({tag} per lock; {asset.done_marker} exists)")
+            print(f"    up to date ({tag} per lock; {marker} exists)")
             return
         if present and locked_tag != tag:
             have = locked_tag or "an unrecorded version"
@@ -233,9 +241,10 @@ def hydrate_asset(asset, tag, base, sca=None, force=False, dry_run=False,
         files = _filter_sca(files, sca)
     refetch = []
     if locked_tag != tag and not force:
-        # Present files may be another delivery's under the same name
-        # (version is not in the filename) — re-fetch them so the lock
-        # written afterwards describes the actual contents.
+        # Present files may be another delivery's under the same name (the
+        # release tag is not in the filename; PSF caches name their STPSF
+        # version, but two releases can share one) — re-fetch them so the
+        # lock written afterwards describes the actual contents.
         refetch = [n for n, _ in files if (out / n).exists()]
     if dry_run:
         extra = (f" ({len(refetch)} present but "
@@ -255,10 +264,10 @@ def hydrate_asset(asset, tag, base, sca=None, force=False, dry_run=False,
             got += 1
             print(f"    [{i}/{len(files)}] {name}")
     print(f"    {got} downloaded, {len(files) - got} already present -> {out}")
-    # TEMPORARY: remove once the 54 caches are regenerated on the cluster
     if asset.key in ("psf", "psf_prism") and tag in ("psf-v1", "psf-prism-v1"):
-        print(f"    note: {tag} has old STPSF 2.1.0 files, which runs use only "
-              f"with ROMAN_DISPERSER_ALLOW_PSF_FALLBACK=1 (see INSTALL.md)")
+        print(f"    note: {tag} has old STPSF 2.1.0 files, which runs do not use; "
+              f"hydrate psf-v2 / psf-prism-v2 for the STPSF 2.3.1 caches "
+              f"(see INSTALL.md)")
 
 
 # ---------------------------------------------------------------------------
@@ -340,6 +349,8 @@ def main(argv=None):
                 if k not in versions and k in manifest_versions:
                     versions[k] = manifest_versions[k]
     print(f"Hydrating {which} into {base}  (versions from {source})")
+    if DATA_REPO != DEFAULT_DATA_REPO:
+        print(f"  data repo: {DATA_REPO} (ROMAN_DISPERSER_DATA_REPO)")
 
     installed = {}
     for key in which:

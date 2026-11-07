@@ -27,7 +27,7 @@ answer. This table is the record of which is which.
 | `pipeline.py` | ✅ `resolve_paths(..., element=)` picks the per-element optical model and sensitivity paths; everything downstream (`select_sources_per_order`, `load_sensitivities`, the batched dispersers) consumes plain per-element values (`orders`, band) that the caller takes from the element — the element itself never enters jitted code |
 | `psf_model.py` | ✅ `get_or_make_psf_payload(element=)` derives the STPSF filter and wavelength grid from the element (the recommended path); the low-level `stpsf_filter=`/`wavelengths=` knobs remain for cache generation |
 | `catalog.py` | ✅ `select_sources` takes explicit `wl_min`/`wl_max` (grism defaults); callers pass the element's band |
-| `hydrate.py` | ✅ prism assets (`optical_model_prism`, `sensitivities_prism`, `psf_prism`) hydrate like any other asset — published as `optical-model-prism-v0.8`, `sensitivities-prism-v1`, `psf-prism-v1` |
+| `hydrate.py` | ✅ prism assets (`optical_model_prism`, `sensitivities_prism`, `psf_prism`) hydrate like any other asset — published as `optical-model-prism-v0.8`, `sensitivities-prism-v1`, `psf-prism-v2` (STPSF 2.3.1; `psf-prism-v1` holds the unused 2.1.0 caches) |
 | `optical_model.py`, `optical_model_jax.py` | ✅ element-independent by construction; `wl_transform: log` (prism) was already handled generically |
 | `disperser.py`, `star_disperser.py`, `galaxy_disperser.py`, `sersic.py`, `psf_utils.py` | ✅ element-independent — they take payloads, not elements |
 | `refdata.py`, `demo_utils.py` | ✅ element-independent (synphot bandpasses, synthetic demos) |
@@ -40,7 +40,7 @@ answer. This table is the record of which is which.
 | `build_source_catalog.py` | ✅ | ✅ | Default grid is **7500–21000 Å**, a superset for both elements. `--wl-min 9000` reproduces the grism-era `catalog-v2` grid. The Galacticus slice is *derived* from the requested range, not hardcoded |
 | `verify_source_catalog.py` | ✅ | ✅ | Its Galacticus slice is likewise derived from the catalog's own grid |
 | `generate_psf_caches.py` | ✅ | ✅ | `--element`; orders default to the element's orders with a distinct STPSF filter (0,1 grism; 1 prism) |
-| `download_psf_caches.py` | ✅ | ✅ | `--element prism` maps to the `psf_prism` asset (`psf-prism-v1`) |
+| `download_psf_caches.py` | ✅ | ✅ | `--element prism` maps to the `psf_prism` asset (`psf-prism-v2`) |
 | `wrap_with_romanisim.py` | ✅ | ✅ | Bandpass resolved **per file** from the `OPTELEM` header card (`--bandpass` overrides; `--element` covers pre-v0.13 files without the card). Globs both `grism_*` and `prism_*` product prefixes by default; `--prefix` for custom `output_prefix` runs |
 | `slurm_generate_psfs.sh` | ✅ | ✅ | Passes `--element` through to `generate_psf_caches.py` |
 | `compute_showcase_traces.py` | ✅ | ✅ | Figure script with its own `--mode` flag and hardcoded paths into the 2026-05 staging checkouts; predates the merge and was left as the record of how those figures were made |

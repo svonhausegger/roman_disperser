@@ -7,20 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**PSF caches target STPSF 2.3.1 and runs need the exact file.** STPSF 2.3.1
-applies the field-dependent Zernikes before the WFI pupil inversion (STPSF
-#196; plain 2.3.0 applied them mirrored); the data package stays
-`stpsf-data-2.3.0`. Caches made with 2.3.1 change results: the PSF has charge
-diffusion, 6 mas jitter and the Phase C optical model. **Temporary:** until the
-2.3.1 caches are released, the hydrated `psf-v1` / `psf-prism-v1` caches (STPSF
-2.1.0) load only with `ROMAN_DISPERSER_ALLOW_PSF_FALLBACK=1`, with a
-`PSFCacheVersionWarning` per file, and give the same images as before.
+**PSF caches target STPSF 2.3.1, runs need the exact file, and the caches are
+released.** STPSF 2.3.1 applies the field-dependent Zernikes before the WFI
+pupil inversion (STPSF #196; plain 2.3.0 applied them mirrored); the data
+package stays `stpsf-data-2.3.0`. Caches made with 2.3.1 change results: the PSF
+has charge diffusion, 6 mas jitter and the Phase C optical model.
+`roman-disperser-hydrate` now delivers `psf-v2` and `psf-prism-v2` (all 54 caches,
+made with official STPSF 2.3.1: default node grid, IPC off) and
+`golden-frames-v4`, the golden references rendered with them. The hydrated
+`psf-v1` / `psf-prism-v1` caches (STPSF 2.1.0) are no longer used, and the
+temporary opt-in `ROMAN_DISPERSER_ALLOW_PSF_FALLBACK=1` is removed: a run loads
+the exact file or stops with `PSFCacheNotFoundError`.
 
 **Results change (positions):** dispersed positions now come from an
 SCA-local float32 trace and float64 source positions, with the position
 polynomials evaluated by Horner (see *Changed*). Images move by sub-ulp
 position shifts, so floor-deposit frames flip pixel boundaries: the golden
-frames are re-blessed as golden-frames-v4.
+frames are re-blessed (golden-frames-v4, together with the STPSF 2.3.1
+caches above).
 
 **Results change by default:** the driver now runs the interpolating deposit
 with per-order count rebinning (40 / 4 / 2 Å in grism orders 0 / 1 / 2) and
@@ -31,6 +35,11 @@ golden-frame test passes these floor settings explicitly, so its references
 are unaffected by this change.
 
 ### Fixed
+- `roman-disperser-hydrate` decided whether golden frames were installed by a
+  file of `golden-frames-v3`, whatever version was requested: a later version
+  without v3 on disk was downloaded again on every hydrate, and with v3 on disk a
+  deleted later version still counted as installed. The check now uses the
+  requested version's own directory.
 - The three trace evaluations added after the SCA-local trace still used the
   older FPA/MPA chain: `optical_model_jax.perturbed_sky_to_sca` (the
   fitting code's trace) and the trace-extent probes that size the window and
@@ -129,6 +138,9 @@ are unaffected by this change.
   of the production path is unchanged. New `tests/test_recompiles.py`.
 
 ### Added
+- `ROMAN_DISPERSER_DATA_REPO=owner/name` points `roman-disperser-hydrate` at
+  another copy of the data repository, for example a fork that carries
+  unpublished releases (it must hold every release its manifest names).
 - **FITS header cards that say what the products contain**, so ISIM is not
   mistaken for a full-noise image once it travels without romanisim.
   Primary header: `BKGINCL = F` (no sky/zodi background) and `DETEFF = F`

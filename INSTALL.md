@@ -331,14 +331,10 @@ Most users hydrate. To rebuild instead:
   that makes it. No other file is used and nothing is generated. Library users can
   pass `allow_generate=True` or `force_regenerate=True` to `get_or_make_psf_payload`.
 
-  **Temporary: the hydrated caches need an opt-in.** `roman-disperser-hydrate`
-  still delivers `psf-v1` and `psf-prism-v1`, made with STPSF 2.1.0 under the old
-  unversioned names, so a run on them fails until you set:
-  ```bash
-  export ROMAN_DISPERSER_ALLOW_PSF_FALLBACK=1
-  ```
-  Then the best file of the same configuration loads with a
-  `PSFCacheVersionWarning` per file, and the images are the same as before. This
-  never generates. It goes away once the caches are regenerated and released.
+  **`roman-disperser-hydrate` delivers these files** (releases `psf-v2` and
+  `psf-prism-v2`: STPSF 2.3.1, default node grid, IPC off). The older `psf-v1` /
+  `psf-prism-v1` caches (STPSF 2.1.0, unversioned names) are not used; a data
+  directory that still holds them keeps them beside the new files. The former
+  opt-in `ROMAN_DISPERSER_ALLOW_PSF_FALLBACK` is gone.
 
 
