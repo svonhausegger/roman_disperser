@@ -51,14 +51,14 @@ lives inside your environment, so invoke it through that environment:
 - **Pixi** — run through `pixi run` (data lands in `<repo>/data` automatically,
   no configuration needed):
   ```bash
-  pixi run hydrate          # all reference data, both elements (~6.5 GB)
+  pixi run hydrate          # all reference data, both elements (~6.2 GB)
   ```
   (Equivalently, call `roman-disperser-hydrate` directly from inside `pixi shell`.)
 - **pip** — with your venv/conda env activated, set a stable data dir *first* so
   the hydrator and the runtime agree regardless of your working directory:
   ```bash
   export ROMAN_DISPERSER_DATA=~/roman_disperser_data   # any path; add to ~/.bashrc
-  roman-disperser-hydrate                              # all reference data (~6.5 GB)
+  roman-disperser-hydrate                              # all reference data (~6.2 GB)
   ```
 
 You can also fetch only part of it (e.g. on a laptop), with the same flags on
@@ -176,7 +176,7 @@ All reference data is **vendored**: versioned independently of the code and
 fetched on demand with `roman-disperser-hydrate`. Nothing is bundled in the
 wheel, and the same data backs pixi and pip installs.
 
-Sizes below are decimal (1 GB = 10⁹ bytes); the full hydrate totals ~6.5 GB.
+Sizes below are decimal (1 GB = 10⁹ bytes); the full hydrate totals ~6.2 GB.
 
 | Data | Path under data dir | Size | Release tag |
 |------|---------------------|------|-------------|
@@ -186,11 +186,11 @@ Sizes below are decimal (1 GB = 10⁹ bytes); the full hydrate totals ~6.5 GB.
 | Sensitivity curves (prism) | `sensitivities_prism/` | 0.6 MB | `sensitivities-prism-*` |
 | Synphot reference (F158/F184 + templates) | `synphot/` | 80 KB | `synphot-*` |
 | Source catalog | `catalogs/` | 163 MB | `catalog-*` |
-| PSF caches (both elements, 54 files) | `psf_cache/` | 6.4 GB | `psf-*`, `psf-prism-*` |
+| PSF caches (both elements, 54 files) | `psf_cache/` | 6.0 GB | `psf-*`, `psf-prism-*` |
 | STPSF reference data | `$STPSF_PATH` | 296 MB (`stpsf-data-2.3.0`) | (only for PSF regeneration; not from a release here) |
 
 Grism-only work can skip the prism assets:
-`--only optical_model,sensitivities,synphot,psf,catalog` (~4.5 GB). Note the
+`--only optical_model,sensitivities,synphot,psf,catalog` (~4.1 GB). Note the
 vendored catalog is currently grism-only (`catalog-v2`, 9000 Å floor) — prism
 runs need a 7500 Å-floor catalog; see `docs/element_support.md`.
 
@@ -232,7 +232,7 @@ A fully hydrated data directory looks like this:
 ### Hydrating
 
 ```bash
-roman-disperser-hydrate                                              # everything (~6.5 GB)
+roman-disperser-hydrate                                              # everything (~6.2 GB)
 roman-disperser-hydrate --only optical_model,sensitivities,synphot   # essentials (~2 MB)
 roman-disperser-hydrate --only psf --sca 1 2                         # a couple of PSF SCAs
 roman-disperser-hydrate --dry-run                                    # show what would be fetched

@@ -102,16 +102,19 @@ Version history
   exactly. jax 0.7.2 -> 0.11.2 adds only f32 rounding (<=1.9e-7 of peak on
   CPU), so these frames serve both. Measurements are in the research log,
   thread v0.16-release.
-* ``golden-frames-v4`` — blessed after the position-precision work (CPU and
-  ``gpu-l40s``). Positions now come from the SCA-local float32 trace with
-  float64 host source positions (``omj.trace_sca``), and the position
-  polynomials use a GEMM-free Horner evaluation. Against a float64 run the
-  float32 frame error drops from ~1.3e-3 to ~1.4e-4 of peak. The golden
-  scene uses the floor deposit, so the sub-ulp position changes flip pixel
-  boundaries: up to 2.8e-2 of peak per pixel vs v3 (CPU and L40S vs
-  a10g alike), total flux unchanged to <=4.6e-9 (CPU) / 1.6e-8 (GPU). CPU vs
-  L40S within v4: <=7.7e-3 of peak, flux <=1.3e-8. jax 0.11.2, Bouchet,
-  2026-12-04 (no a10g frames in this version; L40S is the GPU reference).
+* ``golden-frames-v4`` — blessed with the STPSF 2.3.1 PSF caches
+  (``psf-v2``, ``psf-prism-v2``: IPC off, each SCA's own high-frequency map)
+  and after the position-precision work (CPU and ``gpu-l40s``). Positions now
+  come from the SCA-local float32 trace with float64 host source positions
+  (``omj.trace_sca``), and the position polynomials use a GEMM-free Horner
+  evaluation; against a float64 run the float32 frame error drops from
+  ~1.3e-3 to ~1.4e-4 of peak. Against v3 the frames change by up to 0.26 of
+  peak per pixel (grism order 2; 0.09-0.21 in the other configurations) and
+  total flux rises by 2.9e-4 (order 0) to 1.4e-3 (order 2). Nearly all of
+  this is the PSF: STPSF 2.3 adds charge diffusion, which lowers the PSF
+  peak. The precision work alone moved pixels by at most 2.8e-2 of peak.
+  CPU vs L40S within v4: <=8.2e-3 of peak, flux <=3.3e-8. jax 0.11.2, SMDC,
+  2026-12-08 (no a10g frames in this version; L40S is the GPU reference).
 
 Regenerating (only for an *intentional* results change) — once per backend,
 on the deterministic CPU and on the production GPU (a10g)::

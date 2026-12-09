@@ -61,7 +61,7 @@ All three prism assets are **published** `roman_disperser_data` releases
 (`optical-model-prism-v0.8`, `sensitivities-prism-v1`, `psf-prism-v1`, since
 v0.14.0), carried in the remote manifest and recorded in
 `data-versions.lock` on hydrate — no hand-staging involved. A full
-`pixi run hydrate` fetches both elements (~6.5 GB).
+`pixi run hydrate` fetches both elements (~6.2 GB).
 
 ⚠️ **The vendored catalog is still grism-only.** `catalog-v2` is on
 `linspace(9000, 21000, 6001)` Å; the prism band opens at 7500 Å, so 7500–9000 Å

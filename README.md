@@ -47,7 +47,7 @@ Quick version:
 git clone git@github.com:roman-grs-pit/roman_disperser.git
 cd roman_disperser
 pixi install && pixi shell        # or: pip install -e ".[full]"
-pixi run hydrate                  # fetch vendored reference data (~6.5 GB)
+pixi run hydrate                  # fetch vendored reference data (~6.2 GB)
 pytest -q tests -m "not slow"
 ```
 
@@ -229,7 +229,7 @@ roman_disperser/
 │   ├── sensitivities_prism/       # Per-SCA prism sensitivity curves
 │   ├── stars/                     # Star catalog and SED templates (in-repo)
 │   ├── synphot/                   # F158/F184 bandpass and templates
-│   └── psf_cache/                 # PSF grids, both elements (54 files, ~6.4 GB)
+│   └── psf_cache/                 # PSF grids, both elements (54 files, ~6.0 GB)
 ├── docs/
 ├── workbench/                     # Dated one-off campaigns and validation records
 ├── figures/                       # Published showcase figures (see scripts/make_*_figure.py)
